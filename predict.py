@@ -7,21 +7,20 @@ import sys
 MODEL_FILE = 'Project/climate_model_coefficients.csv'
 
 def load_model():
-    """ return the pandas dataframe version of the model"""
+    """ return the pandas dataframe of the model"""
     if not os.path.exists(MODEL_FILE):
         print("Error: Model file not found.")
-        print("Please run the training step in the notebook first.")
         sys.exit(1)
     
 
     df = pd.read_csv(MODEL_FILE)
-    df['entity_lower'] = df['entity'].str.lower()  #for specific country
+    df['country'] = df['country'].str.lower()  #for specific country
     return df
 
 def predict_temperature(country, co2_amount, model_df):
     """Calculates predicted warming."""
     # Search for the country 
-    row = model_df[model_df['entity_lower'] == country.lower()]
+    row = model_df[model_df['country'] == country.lower()]
     
     if row.empty:
         return None, None
@@ -29,11 +28,11 @@ def predict_temperature(country, co2_amount, model_df):
     # Get slope, intercept
     slope = row.iloc[0]['slope']
     intercept = row.iloc[0]['intercept']
-    real_name = row.iloc[0]['entity']
+    country_name = row.iloc[0]['country']
     
     # Predicted eqn from linear regression
     prediction = (slope * co2_amount) + intercept
-    return prediction, real_name
+    return prediction, country_name
 
 def main():
     # Argument Parser
@@ -66,15 +65,15 @@ def main():
     model_df = load_model()
 
     # Make Prediction
-    prediction, real_name = predict_temperature(args.country, args.co2, model_df)
+    prediction, country_name = predict_temperature(args.country, args.co2, model_df)
 
     if prediction is None:
         print(f"Error: Country '{args.country}' not found in the model.")
-        print("Available countries (first 5):", ", ".join(model_df['entity'].head(5).tolist()))
+        print("Available countries (first 5):", ", ".join(model_df['country'].head(5).tolist()))
         sys.exit(1)
 
     # Display Result
-    print(f"Prediction for: {real_name}")
+    print(f"Prediction for: {country_name}")
     print(f"Cumulative CO2: {args.co2} GtC")
     print(f"Predicted Warming: {prediction:.4f} K")
   
@@ -82,7 +81,7 @@ def main():
     # Save to File
     if args.output:
         result_data = {
-            'country': [real_name],
+            'country': [country_name],
             'cumulative_co2': [args.co2],
             'predicted_warming': [prediction]
         }
@@ -97,4 +96,5 @@ def main():
             print(f"Result saved to new file {args.output}")
 
 if __name__ == "__main__":
+    sys.argv = ['predict.py', 'iNDIA', '400']
     main()
